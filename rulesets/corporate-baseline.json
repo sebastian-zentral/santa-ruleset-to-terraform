@@ -1,0 +1,49 @@
+{
+  "name": "Corporate baseline",
+  "configurations": ["Default", "Engineering"],
+  "rules": [
+    {
+      "rule_type": "TEAMID",
+      "identifier": "EQHXZ8M8AV",
+      "policy": "ALLOWLIST",
+      "description": "Google LLC — all apps signed by the Google team"
+    },
+    {
+      "rule_type": "SIGNINGID",
+      "identifier": "UBF8T346G9:com.microsoft.VSCode",
+      "policy": "ALLOWLIST",
+      "description": "Visual Studio Code"
+    },
+    {
+      "rule_type": "SIGNINGID",
+      "identifier": "platform:com.apple.Terminal",
+      "policy": "ALLOWLIST_COMPILER",
+      "description": "Terminal, as a transitive allowlisting compiler",
+      "tags": ["developers"]
+    },
+    {
+      "rule_type": "BINARY",
+      "identifier": "3b1d5c7e9f0a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c",
+      "policy": "BLOCKLIST",
+      "custom_msg": "This tool is not approved. Contact IT if you need it.",
+      "custom_url": "https://intranet.example.com/software/approved",
+      "description": "Unapproved remote access tool",
+      "excluded_tags": ["it-admins"]
+    },
+    {
+      "rule_type": "CERTIFICATE",
+      "identifier": "7c4e2a9b1d3f5e7a9c1b3d5f7e9a1c3b5d7f9e1a3c5b7d9f1e3a5c7b9d1f3e5a",
+      "policy": "SILENT_BLOCKLIST",
+      "description": "Revoked signing certificate of a former vendor"
+    },
+    {
+      "rule_type": "CDHASH",
+      "identifier": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0",
+      "policy": "ALLOWLIST",
+      "description": "Internal build tool, pinned build",
+      "serial_numbers": ["C02XK1ABCDEF", "C02XK2ABCDEF"],
+      "primary_users": ["alice@example.com"],
+      "excluded_primary_users": ["contractor@example.com"]
+    }
+  ]
+}

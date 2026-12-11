@@ -1,0 +1,68 @@
+name: Santa ruleset to Terraform
+description: Convert Zentral Santa rulesets into zentral_santa_rule Terraform resources.
+
+inputs:
+  rulesets-dir:
+    description: Directory of the ruleset files (JSON or YAML), one ruleset per file.
+    default: rulesets
+  output-dir:
+    description: Terraform directory the generated files are written to.
+    default: terraform
+  check:
+    description: If true, fail when the generated files in the repository are not up to date.
+    default: "false"
+  imports:
+    description: If true, write the import blocks of the rules the ruleset API created. Needs the API inputs.
+    default: "false"
+  zentral-api-base-url:
+    description: Base URL of the Zentral API, for example https://zentral.example.com/api/
+    default: ""
+  zentral-api-token:
+    description: Zentral API token, with the permission to view the Santa configurations and rules.
+    default: ""
+
+outputs:
+  changed:
+    description: true if the generated files differ from the ones in the repository.
+    value: ${{ steps.diff.outputs.changed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Convert the rulesets
+      shell: bash
+      env:
+        RULESETS_DIR: ${{ inputs.rulesets-dir }}
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        IMPORTS: ${{ inputs.imports }}
+        ZTL_API_BASE_URL: ${{ inputs.zentral-api-base-url }}
+        ZTL_API_TOKEN: ${{ inputs.zentral-api-token }}
+      run: |
+        args=(--rulesets-dir "$RULESETS_DIR" --output-dir "$OUTPUT_DIR")
+        if [ "$IMPORTS" = "true" ]; then args+=(--imports); fi
+        python3 "$GITHUB_ACTION_PATH/scripts/ruleset_to_terraform.py" "${args[@]}"
+
+    - name: Compare with the repository
+      id: diff
+      shell: bash
+      env:
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        CHECK: ${{ inputs.check }}
+      run: |
+        git add --intent-to-add -- "$OUTPUT_DIR"
+        if git diff --quiet -- "$OUTPUT_DIR"; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          echo "The generated Terraform files are up to date." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        echo "changed=true" >> "$GITHUB_OUTPUT"
+        {
+          echo "### Generated Terraform changes"
+          echo '```diff'
+          git diff -- "$OUTPUT_DIR"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        if [ "$CHECK" = "true" ]; then
+          echo "::error::The generated Terraform files are out of date. Run python3 scripts/ruleset_to_terraform.py and commit the result."
+          exit 1
+        fi
